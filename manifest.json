@@ -1,0 +1,10 @@
+{
+  "name": "Crazy Tank Aim",
+  "short_name": "Tank Aim",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}

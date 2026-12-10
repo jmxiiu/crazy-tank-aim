@@ -1,0 +1,2544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Tank Aim">
+<link rel="manifest" href="manifest.json">
+<title>Crazy Tank Aim</title>
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #000000;
+    color: #f3f4f6;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
+  }
+  .app-shell {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 6px 8px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: #000000;
+    min-height: 100vh;
+  }
+  button, input, select {
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  button {
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  /* Prevent iOS zoom on inputs */
+  input, select {
+    font-size: 16px;
+  }
+
+  /* 1. Top Line & Implied Pool Fit */
+  .top-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 5px 7px;
+    background: #080808;
+    border: 1px solid #1c1c1e;
+    border-radius: 6px;
+  }
+  .top-line-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .coeff-seq {
+    color: #d1d5db;
+    font-weight: 500;
+  }
+  .coeff-screen {
+    color: #ef4444;
+    font-weight: 700;
+  }
+  .counts-seq {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #9ca3af;
+    font-size: 12px;
+  }
+  .counts-seq strong {
+    color: #e5e7eb;
+    font-weight: 600;
+  }
+  .implied-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+    color: #9ca3af;
+  }
+  .implied-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tank-quick-select {
+    background: #121216;
+    color: #e4e4e7;
+    border: 1px solid #2e2e36;
+    border-radius: 5px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    outline: none;
+  }
+  .btn-small {
+    background: #18181b;
+    color: #e5e7eb;
+    border: 1px solid #3f3f46;
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .btn-small:active:not(:disabled) {
+    background: #27272a;
+  }
+  .btn-small:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+
+  /* Collapsible Sections */
+  .section-box {
+    background: #070708;
+    border: 1px solid #1a1a1d;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .section-toggle {
+    width: 100%;
+    background: #0c0c0e;
+    color: #a1a1aa;
+    border: none;
+    padding: 6px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .section-toggle:active {
+    background: #141417;
+  }
+  .chevron {
+    font-size: 11px;
+    color: #71717a;
+  }
+
+  /* 2. Trajectory Preview */
+  .preview-wrap {
+    padding: 4px 6px 6px;
+    background: #000000;
+  }
+  #trajCanvas {
+    display: block;
+    width: 100%;
+    height: 148px;
+    background: #000000;
+  }
+
+  /* 3. Target Cards */
+  .targets-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .target-card {
+    background: #09090b;
+    border: 1px solid #222226;
+    border-radius: 8px;
+    padding: 8px 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .target-card.active-card {
+    border-color: #3f3f46;
+  }
+  .card-top-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-left-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .target-name-btn {
+    background: transparent;
+    color: #e4e4e7;
+    border: 1px solid #27272a;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .target-name-btn.can-add {
+    border-color: #3f3f46;
+    color: #ffffff;
+  }
+  .flip-btn {
+    background: #141417;
+    color: #d4d4d8;
+    border: 1px solid #2e2e34;
+    border-radius: 5px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .card-right-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .remove-target-btn {
+    background: #141417;
+    color: #71717a;
+    border: 1px solid #27272a;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .hit-btn {
+    background: #14281a;
+    color: #4ade80;
+    border: 1px solid #1e4629;
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .hit-btn:active {
+    background: #1a3822;
+  }
+
+  /* Angle Row - strictly fixed center so angle never jumps sideways */
+  .angle-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    min-height: 54px;
+  }
+  .miss-cell {
+    justify-self: start;
+    padding-left: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #a1a1aa;
+    white-space: nowrap;
+  }
+  .angle-center-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .side-slot {
+    width: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .rec-badge {
+    position: absolute;
+    right: 100%;
+    margin-right: 2px;
+    color: #22c55e;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .aim-arrow {
+    font-size: 20px;
+    line-height: 1;
+    color: #ffffff;
+  }
+  .big-angle {
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    padding: 2px 7px;
+    border: 2px solid transparent;
+    border-radius: 7px;
+    min-width: 76px;
+    text-align: center;
+  }
+  .big-angle.non-max-solid {
+    color: #ef4444;
+  }
+  .big-angle.btb-angle {
+    border-color: #fbbf24;
+    animation: flashGoldWhite 0.65s steps(2, start) infinite;
+  }
+  .big-angle.oor-flash {
+    animation: flashRedBlack 0.5s steps(2, start) infinite;
+  }
+  .big-angle.oor-flash.btb-angle {
+    border-color: #fbbf24;
+    animation: flashRedBlack 0.5s steps(2, start) infinite;
+  }
+  .aim-arrow.btb-arrow {
+    animation: flashRedWhite 0.55s steps(2, start) infinite;
+  }
+  .horiz-cell {
+    justify-self: end;
+    padding-right: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #71717a;
+    white-space: nowrap;
+  }
+
+  @keyframes flashRedBlack {
+    0%, 49% { color: #ff2626; background: #000000; }
+    50%, 100% { color: #160000; background: #000000; }
+  }
+  @keyframes flashRedBlackBtn {
+    0%, 49% { background: #dc2626; color: #ffffff; border-color: #ef4444; }
+    50%, 100% { background: #000000; color: #ef4444; border-color: #7f1d1d; }
+  }
+  @keyframes flashGoldWhite {
+    0%, 49% { color: #fbbf24; }
+    50%, 100% { color: #ffffff; }
+  }
+  @keyframes flashRedWhite {
+    0%, 49% { color: #ef4444; }
+    50%, 100% { color: #ffffff; }
+  }
+
+  /* Distance Step & Input Row */
+  .dist-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
+    gap: 5px;
+    align-items: center;
+  }
+  .step-btn {
+    background: #141418;
+    color: #e4e4e7;
+    border: 1px solid #27272e;
+    border-radius: 6px;
+    height: 36px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .step-btn:active {
+    background: #232329;
+  }
+  .dist-input {
+    width: 100%;
+    height: 36px;
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #3f3f46;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    padding: 0 4px;
+    outline: none;
+  }
+  .dist-input:focus {
+    border-color: #a1a1aa;
+  }
+
+  /* Target Scale (2.4 screens = 24 d, half toward target) */
+  .scale-container {
+    position: relative;
+    width: 100%;
+    height: 24px;
+    background: #000000;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .target-scale-canvas {
+    display: block;
+    width: 100%;
+    height: 24px;
+  }
+
+  /* 4. Shot Type: 5 short buttons */
+  .shot-type-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .shot-btn {
+    background: #101013;
+    color: #a1a1aa;
+    border: 1px solid #26262b;
+    border-radius: 6px;
+    height: 36px;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  .shot-btn.active-max {
+    background: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+  }
+  .shot-btn.active-nonmax {
+    animation: flashRedBlackBtn 0.55s steps(2, start) infinite;
+  }
+
+  /* 5. Wind Gauge & 12s Timer */
+  .wind-box {
+    background: #08080a;
+    border: 1px solid #1f1f23;
+    border-radius: 8px;
+    padding: 7px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .wind-micro-row {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+  }
+  .wind-arrow-btn {
+    background: #141418;
+    color: #d4d4d8;
+    border: 1px solid #27272e;
+    border-radius: 6px;
+    height: 30px;
+    min-width: 48px;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wind-arrow-btn:active {
+    background: #24242b;
+  }
+  .wind-gauge-bar {
+    display: grid;
+    grid-template-columns: 1fr 2px 1fr;
+    align-items: center;
+    height: 22px;
+    background: #030304;
+    border-radius: 4px;
+    overflow: hidden;
+    touch-action: none;
+    cursor: ew-resize;
+  }
+  .wind-half {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    height: 100%;
+  }
+  .wind-center-divider {
+    width: 2px;
+    height: 100%;
+    background: #52525b;
+  }
+  .wind-block {
+    position: relative;
+    height: 100%;
+    border: none;
+    overflow: hidden;
+  }
+  .wind-block-left {
+    background: #111923;
+  }
+  .wind-block-right {
+    background: #1f1c10;
+  }
+  .wind-fill-left {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    background: #4e739e;
+  }
+  .wind-fill-right {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    background: #a58f46;
+  }
+  .wind-main-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+  }
+  .wind-step-btn {
+    background: #141418;
+    color: #e4e4e7;
+    border: 1px solid #27272e;
+    border-radius: 6px;
+    height: 40px;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wind-step-btn:active {
+    background: #24242b;
+  }
+  .wind-num-btn {
+    position: relative;
+    width: 72px;
+    height: 44px;
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #2e2e34;
+    border-radius: 8px;
+    font-size: 24px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .wind-num-btn.wind-neg {
+    color: #8ab0de;
+  }
+  .wind-num-btn.wind-pos {
+    color: #dfd08c;
+  }
+  .timer-svg {
+    position: absolute;
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+    pointer-events: none;
+  }
+  .wind-jumps-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wind-jump-btn {
+    background: #101014;
+    color: #a1a1aa;
+    border: 1px solid #232329;
+    border-radius: 5px;
+    height: 28px;
+    min-width: 56px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .wind-jump-btn:active {
+    background: #1d1d24;
+  }
+
+  /* 6. Shot History & Pool Actions */
+  .history-body {
+    padding: 7px 8px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .history-actions .btn-small {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 290px;
+    overflow-y: auto;
+  }
+  .history-row {
+    display: grid;
+    grid-template-columns: 40px 40px 72px 1fr auto auto;
+    gap: 5px;
+    align-items: center;
+    padding: 3px 5px;
+    background: #0d0d10;
+    border: 1px solid #1d1d22;
+    border-radius: 5px;
+    font-size: 12px;
+    color: #d4d4d8;
+  }
+  .hist-dist-input {
+    width: 100%;
+    height: 28px;
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #3f3f46;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 0 3px;
+  }
+  .hist-meta {
+    color: #a1a1aa;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .empty-line {
+    font-size: 12px;
+    color: #52525b;
+    text-align: center;
+    padding: 6px 0;
+  }
+
+  /* 7. Tune & 8. Screen Width */
+  .panel-body {
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tune-grid {
+    display: grid;
+    grid-template-columns: 68px 1fr 1fr 1fr;
+    gap: 4px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .tune-hdr {
+    color: #71717a;
+    font-weight: 600;
+    text-align: center;
+  }
+  .tune-tank-name {
+    background: #121216;
+    color: #d4d4d8;
+    border: 1px solid #27272a;
+    border-radius: 4px;
+    padding: 4px 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tune-tank-name.selected-tank {
+    border-color: #e4e4e7;
+    color: #ffffff;
+  }
+  .num-field {
+    width: 100%;
+    height: 30px;
+    background: #000000;
+    color: #f4f4f5;
+    border: 1px solid #2e2e36;
+    border-radius: 4px;
+    text-align: center;
+    font-size: 16px;
+    padding: 0 2px;
+  }
+  .nonmax-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+  }
+  .nonmax-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+    color: #a1a1aa;
+    text-align: center;
+  }
+  .screen-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .screen-preset {
+    background: #141418;
+    color: #e4e4e7;
+    border: 1px solid #2e2e36;
+    border-radius: 6px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .screen-preset.active-preset {
+    border-color: #ef4444;
+    color: #ef4444;
+  }
+  .screen-readout {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #a1a1aa;
+  }
+  .hidden-file {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- 1. TOP LINE & IMPLIED POOL COEFFICIENTS -->
+  <div class="top-bar">
+    <div class="top-line-main">
+      <div class="coeff-seq" id="topCoeffLine"></div>
+      <div class="counts-seq">
+        <span>pool <strong id="poolCountEl">0</strong></span>
+        <span>rec <strong id="recCountEl">0</strong></span>
+      </div>
+    </div>
+    <div class="implied-line">
+      <span id="impliedCoeffEl">—;—;—</span>
+      <div class="implied-right">
+        <select id="tankQuickSelect" class="tank-quick-select" aria-label="Tank"></select>
+        <button type="button" class="btn-small" id="useImpliedBtn" disabled>Use</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. TRAJECTORY PREVIEW -->
+  <div class="section-box">
+    <button type="button" class="section-toggle" id="previewToggleBtn">
+      <span>Preview</span>
+      <span class="chevron" id="previewChevron">▾</span>
+    </button>
+    <div class="preview-wrap" id="previewBody">
+      <canvas id="trajCanvas"></canvas>
+    </div>
+  </div>
+
+  <!-- 3. TARGET CARDS -->
+  <div class="targets-list" id="targetsList"></div>
+
+  <!-- 4. SHOT TYPE -->
+  <div class="shot-type-row">
+    <button type="button" class="shot-btn" data-shot="Max">Max</button>
+    <button type="button" class="shot-btn" data-shot="Full">Full</button>
+    <button type="button" class="shot-btn" data-shot="Half">Half</button>
+    <button type="button" class="shot-btn" data-shot="Third">Third</button>
+    <button type="button" class="shot-btn" data-shot="Fourth">Fourth</button>
+  </div>
+
+  <!-- 5. WIND (-35 to 35) & 12s TIMER -->
+  <div class="wind-box">
+    <div class="wind-micro-row">
+      <button type="button" class="wind-arrow-btn" id="windMicroLeft" aria-label="Wind left 1">‹</button>
+      <button type="button" class="wind-arrow-btn" id="windMicroRight" aria-label="Wind right 1">›</button>
+    </div>
+    <div class="wind-gauge-bar" id="windGaugeBar">
+      <div class="wind-half" id="windLeftBlocks"></div>
+      <div class="wind-center-divider"></div>
+      <div class="wind-half" id="windRightBlocks"></div>
+    </div>
+    <div class="wind-main-row">
+      <button type="button" class="wind-step-btn" id="windStepL2" aria-label="Wind left 10">«</button>
+      <button type="button" class="wind-step-btn" id="windStepL1" aria-label="Wind left 5">‹</button>
+      <button type="button" class="wind-num-btn" id="windNumBtn" aria-label="Wind value and timer stop">
+        <span id="windDigits">0</span>
+        <svg class="timer-svg" id="timerSvg" viewBox="0 0 76 48" style="display:none;">
+          <rect id="timerRect" x="2" y="2" width="72" height="44" rx="8" ry="8"
+                fill="none" stroke="#22c55e" stroke-width="3"
+                pathLength="1" stroke-dasharray="1" stroke-dashoffset="0"></rect>
+        </svg>
+      </button>
+      <button type="button" class="wind-step-btn" id="windStepR1" aria-label="Wind right 5">›</button>
+      <button type="button" class="wind-step-btn" id="windStepR2" aria-label="Wind right 10">»</button>
+    </div>
+    <div class="wind-jumps-row">
+      <button type="button" class="wind-jump-btn" id="windJumpLeft">⇤ 35</button>
+      <button type="button" class="wind-jump-btn" id="windJumpCenter">0</button>
+      <button type="button" class="wind-jump-btn" id="windJumpRight">35 ⇥</button>
+    </div>
+  </div>
+
+  <!-- 6. SHOT HISTORY -->
+  <div class="section-box">
+    <div class="section-toggle" style="cursor:default;">
+      <span>History (<span id="histCountEl">0</span>)</span>
+      <span style="color:#71717a;font-weight:500;" id="statusToast"></span>
+    </div>
+    <div class="history-body">
+      <div class="history-actions">
+        <button type="button" class="btn-small" id="histDoneBtn">Done</button>
+        <button type="button" class="btn-small" id="histMoveBtn">Move</button>
+        <button type="button" class="btn-small" id="histClearBtn">Clear</button>
+      </div>
+      <div class="history-actions">
+        <button type="button" class="btn-small" id="exportHistBtn">Export History</button>
+        <button type="button" class="btn-small" id="exportPoolBtn">Export Pool</button>
+        <button type="button" class="btn-small" id="replacePoolBtn">Replace Pool</button>
+        <button type="button" class="btn-small" id="addPoolBtn">Add</button>
+      </div>
+      <input type="file" id="poolFileInput" class="hidden-file" accept=".csv,text/csv">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <!-- 7. TUNE (collapsed) -->
+  <div class="section-box">
+    <button type="button" class="section-toggle" id="tuneToggleBtn">
+      <span>Tune</span>
+      <span class="chevron" id="tuneChevron">▸</span>
+    </button>
+    <div class="panel-body" id="tuneBody" style="display:none;">
+      <div class="tune-grid" id="tuneTanksGrid"></div>
+      <div class="nonmax-grid" id="tuneNonMaxGrid"></div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-small" id="recomputeSBtn">Recompute s</button>
+        <button type="button" class="btn-small" id="resetTuneBtn">Reset Defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 8. SCREEN WIDTH (collapsed, at the bottom) -->
+  <div class="section-box">
+    <button type="button" class="section-toggle" id="screenToggleBtn">
+      <span>Screen Width</span>
+      <span class="chevron" id="screenChevron">▸</span>
+    </button>
+    <div class="panel-body" id="screenBody" style="display:none;">
+      <div class="screen-row">
+        <button type="button" class="screen-preset" data-preset="696.5">696.5</button>
+        <button type="button" class="screen-preset" data-preset="381.5">381.5</button>
+        <input type="text" inputmode="decimal" enterkeyhint="done" class="num-field" id="customScreenInput" style="flex:1;height:34px;" aria-label="Screen width mm">
+      </div>
+      <div class="screen-readout">
+        <span>Real: <strong id="realMmText" style="color:#f4f4f5;">696.5 mm</strong></span>
+        <span>Map: <strong id="mapMmText" style="color:#f4f4f5;">87.50 mm</strong></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  var STORAGE_KEY = 'crazy_tank_aim_v1';
+  var TANKS = [
+    'Carrot', 'Missile', 'Super', 'Cannon', 'Catapult',
+    'Duke', 'Mine', 'Multi', 'Laser', 'Poseidon'
+  ];
+  var SHOT_TYPES = ['Max', 'Full', 'Half', 'Third', 'Fourth'];
+  var NON_MAX_ANGLES = { Full: 10, Half: 20, Third: 30, Fourth: 40 };
+  var REC_OVERRIDE_TOL_D = 20 / 87.5;
+
+  function computeNonMaxSFromCarrot(a, c) {
+    var out = {};
+    ['Full', 'Half', 'Third', 'Fourth'].forEach(function(p) {
+      var deg = NON_MAX_ANGLES[p];
+      var rad2 = (2 * deg * Math.PI) / 180;
+      var denom = a * Math.sin(rad2) + c * Math.cos(rad2);
+      out[p] = denom > 0.0001 ? Math.sqrt(10 / denom) : 1;
+    });
+    return out;
+  }
+
+  function defaultTanksMap() {
+    var m = {};
+    TANKS.forEach(function(t) {
+      if (t === 'Carrot') {
+        m[t] = { a: 34.48, b: 0.715, c: -0.633 };
+      } else {
+        m[t] = { a: 34.18, b: 0.706, c: 0 };
+      }
+    });
+    return m;
+  }
+
+  function createDefaultState() {
+    var tanks = defaultTanksMap();
+    return {
+      tank: 'Carrot',
+      shotType: 'Max',
+      wind: 0,
+      screenMm: 696.5,
+      previewOpen: true,
+      tuneOpen: false,
+      screenOpen: false,
+      activeTargetIdx: 0,
+      targets: [
+        { id: 1, hudMm: 88, lastSide: 1 }
+      ],
+      nextTargetId: 2,
+      tanks: tanks,
+      nonMaxS: computeNonMaxSFromCarrot(tanks.Carrot.a, tanks.Carrot.c),
+      history: [],
+      rawPool: []
+    };
+  }
+
+  function normalizeTankName(raw) {
+    if (!raw) return 'Carrot';
+    var s = String(raw).trim();
+    var low = s.toLowerCase();
+    if (low === 'carrot' || low === 'cross' || low === 'crossbow' || low === 'secwind') return 'Carrot';
+    if (low === 'missile' || low === 'ion') return 'Missile';
+    for (var i = 0; i < TANKS.length; i++) {
+      if (TANKS[i].toLowerCase() === low) return TANKS[i];
+    }
+    return 'Carrot';
+  }
+
+  function normalizeShotType(raw) {
+    if (!raw) return 'Max';
+    var low = String(raw).trim().toLowerCase();
+    for (var i = 0; i < SHOT_TYPES.length; i++) {
+      if (SHOT_TYPES[i].toLowerCase() === low) return SHOT_TYPES[i];
+    }
+    return 'Max';
+  }
+
+  function loadState() {
+    var base = createDefaultState();
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return base;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return base;
+      base.tank = normalizeTankName(parsed.tank);
+      base.shotType = normalizeShotType(parsed.shotType);
+      base.wind = Math.max(-35, Math.min(35, Math.round(Number(parsed.wind) || 0)));
+      var sm = Number(parsed.screenMm);
+      base.screenMm = (isFinite(sm) && sm > 20) ? sm : 696.5;
+      if (typeof parsed.previewOpen === 'boolean') base.previewOpen = parsed.previewOpen;
+      if (typeof parsed.tuneOpen === 'boolean') base.tuneOpen = parsed.tuneOpen;
+      if (typeof parsed.screenOpen === 'boolean') base.screenOpen = parsed.screenOpen;
+      if (parsed.tanks && typeof parsed.tanks === 'object') {
+        TANKS.forEach(function(t) {
+          var src = parsed.tanks[t];
+          if (src && typeof src === 'object') {
+            var na = Number(src.a), nb = Number(src.b), nc = Number(src.c);
+            if (isFinite(na)) base.tanks[t].a = na;
+            if (isFinite(nb)) base.tanks[t].b = nb;
+            if (isFinite(nc)) base.tanks[t].c = nc;
+          }
+        });
+      }
+      if (parsed.nonMaxS && typeof parsed.nonMaxS === 'object') {
+        ['Full', 'Half', 'Third', 'Fourth'].forEach(function(p) {
+          var ns = Number(parsed.nonMaxS[p]);
+          if (isFinite(ns) && ns > 0) base.nonMaxS[p] = ns;
+        });
+      }
+      if (Array.isArray(parsed.targets) && parsed.targets.length > 0) {
+        base.targets = parsed.targets.slice(0, 4).map(function(tg, idx) {
+          var hm = Number(tg.hudMm);
+          if (!isFinite(hm)) hm = 88;
+          var ls = tg.lastSide === -1 ? -1 : (hm < 0 ? -1 : 1);
+          return { id: tg.id || (idx + 1), hudMm: hm, lastSide: ls };
+        });
+      }
+      base.activeTargetIdx = Math.max(0, Math.min(base.targets.length - 1, Number(parsed.activeTargetIdx) || 0));
+      base.nextTargetId = Number(parsed.nextTargetId) || (base.targets.length + 1);
+      if (Array.isArray(parsed.history)) {
+        base.history = parsed.history.slice(0, 100).filter(function(h) {
+          return h && isFinite(Number(h.theta)) && isFinite(Number(h.w)) && isFinite(Number(h.hudMm));
+        }).map(function(h) {
+          return {
+            theta: Math.round(Number(h.theta)),
+            w: Math.round(Number(h.w)),
+            hudMm: Number(h.hudMm),
+            tank: normalizeTankName(h.tank),
+            power: normalizeShotType(h.power),
+            screenMm: (isFinite(Number(h.screenMm)) && Number(h.screenMm) > 20) ? Number(h.screenMm) : 696.5
+          };
+        });
+      }
+      if (Array.isArray(parsed.rawPool)) {
+        base.rawPool = parsed.rawPool.filter(function(r) {
+          return r && isFinite(Number(r.theta)) && isFinite(Number(r.w)) && isFinite(Number(r.d));
+        }).map(function(r) {
+          return {
+            tank: normalizeTankName(r.tank),
+            power: normalizeShotType(r.power),
+            theta: Math.round(Number(r.theta)),
+            w: Math.round(Number(r.w)),
+            d: Number(r.d)
+          };
+        });
+      }
+    } catch (err) {
+      return base;
+    }
+    return base;
+  }
+
+  var state = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      // Storage unavailable in restricted context
+    }
+  }
+
+  function jumpToTop(afterKeyboard) {
+    window.scrollTo(0, 0);
+    if (afterKeyboard) {
+      setTimeout(function() { window.scrollTo(0, 0); }, 120);
+      setTimeout(function() { window.scrollTo(0, 0); }, 340);
+    }
+  }
+
+  function getHudPerScreen(screenMm) {
+    return (screenMm * 87.5) / 696.5;
+  }
+
+  function hudMmToD(hudMm, screenMm) {
+    var hps = getHudPerScreen(screenMm);
+    return hps > 0 ? (hudMm / hps) * 10 : 0;
+  }
+
+  function dToHudMm(dVal, screenMm) {
+    return (dVal * getHudPerScreen(screenMm)) / 10;
+  }
+
+  function getOneDMm() {
+    return Math.max(1, Math.round(getHudPerScreen(state.screenMm) / 10));
+  }
+
+  function getActiveCoeffs() {
+    var coeffSource = state.tanks[state.tank];
+    var s = state.shotType === 'Max' ? 1 : state.nonMaxS[state.shotType];
+    return {
+      a: coeffSource.a,
+      b: coeffSource.b,
+      c: coeffSource.c,
+      s: s
+    };
+  }
+
+  // Ballistics formula with left-right mirror consistency:
+  // side = +1 for right-facing [0..89], side = -1 for left-facing [-89..0]
+  function formulaLandD(thetaDeg, wind, coeffs, side) {
+    var rad = (thetaDeg * Math.PI) / 180;
+    var rad2 = 2 * rad;
+    var cosT = Math.cos(rad);
+    var cSigned = (side < 0 ? -1 : 1) * coeffs.c;
+    return (coeffs.s * coeffs.s) * (
+      coeffs.a * Math.sin(rad2) +
+      coeffs.b * wind * cosT * cosT +
+      cSigned * Math.cos(rad2)
+    );
+  }
+
+  // Canonicalize a shot so left-right mirrors (theta, w, d) <-> (-theta, -w, -d) share one key
+  function canonicalizeShot(tank, power, theta, w, d) {
+    var t = Math.round(theta);
+    var wind = Math.round(w);
+    var dist = Number(d);
+    var flip = false;
+    if (t < 0) flip = true;
+    else if (t === 0 && wind < 0) flip = true;
+    else if (t === 0 && wind === 0 && dist < 0) flip = true;
+    if (flip) {
+      t = -t;
+      wind = -wind;
+      dist = -dist;
+    }
+    return {
+      tank: normalizeTankName(tank),
+      power: normalizeShotType(power),
+      theta: t,
+      w: wind,
+      d: dist
+    };
+  }
+
+  // Average repeats & left-right mirrors across a list of raw shots
+  function buildAveragedLookup(shots) {
+    var map = Object.create(null);
+    var keys = [];
+    for (var i = 0; i < shots.length; i++) {
+      var s = shots[i];
+      var c = canonicalizeShot(s.tank, s.power, s.theta, s.w, s.d);
+      var key = c.tank + '|' + c.power + '|' + c.theta + '|' + c.w;
+      if (!map[key]) {
+        map[key] = { tank: c.tank, power: c.power, theta: c.theta, w: c.w, sumD: 0, count: 0 };
+        keys.push(key);
+      }
+      map[key].sumD += c.d;
+      map[key].count += 1;
+    }
+    return keys.map(function(k) {
+      var item = map[k];
+      return {
+        tank: item.tank,
+        power: item.power,
+        theta: item.theta,
+        w: item.w,
+        d: item.sumD / item.count,
+        count: item.count
+      };
+    });
+  }
+
+  function getCombinedRecordedLookup() {
+    var combined = state.rawPool.slice();
+    for (var i = 0; i < state.history.length; i++) {
+      var h = state.history[i];
+      combined.push({
+        tank: h.tank,
+        power: h.power,
+        theta: h.theta,
+        w: h.w,
+        d: hudMmToD(h.hudMm, h.screenMm)
+      });
+    }
+    return buildAveragedLookup(combined);
+  }
+
+  // Solve 3x3 OLS for implied Carrot a;b;c from rawPool
+  function computeImpliedCarrotABC() {
+    var poolAvg = buildAveragedLookup(state.rawPool);
+    var carrotPts = [];
+    for (var i = 0; i < poolAvg.length; i++) {
+      var p = poolAvg[i];
+      if (p.tank !== 'Carrot') continue;
+      var sVal = p.power === 'Max' ? 1 : (state.nonMaxS[p.power] || 1);
+      if (sVal <= 0) continue;
+      var rad = (p.theta * Math.PI) / 180;
+      var x1 = Math.sin(2 * rad);
+      var x2 = p.w * Math.cos(rad) * Math.cos(rad);
+      var x3 = Math.cos(2 * rad);
+      var y = p.d / (sVal * sVal);
+      carrotPts.push([x1, x2, x3, y]);
+    }
+    if (carrotPts.length < 3) return null;
+
+    var m = [
+      [0, 0, 0, 0],
+      [0, 0, 0, 0],
+      [0, 0, 0, 0]
+    ];
+    for (var k = 0; k < carrotPts.length; k++) {
+      var pt = carrotPts[k];
+      for (var r = 0; r < 3; r++) {
+        for (var col = 0; col < 3; col++) {
+          m[r][col] += pt[r] * pt[col];
+        }
+        m[r][3] += pt[r] * pt[3];
+      }
+    }
+    // Gaussian elimination with partial pivoting
+    for (var piv = 0; piv < 3; piv++) {
+      var maxRow = piv;
+      var maxVal = Math.abs(m[piv][piv]);
+      for (var r2 = piv + 1; r2 < 3; r2++) {
+        if (Math.abs(m[r2][piv]) > maxVal) {
+          maxVal = Math.abs(m[r2][piv]);
+          maxRow = r2;
+        }
+      }
+      if (maxVal < 1e-7) return null;
+      if (maxRow !== piv) {
+        var tmp = m[piv];
+        m[piv] = m[maxRow];
+        m[maxRow] = tmp;
+      }
+      var diag = m[piv][piv];
+      for (var c2 = piv; c2 < 4; c2++) m[piv][c2] /= diag;
+      for (var r3 = 0; r3 < 3; r3++) {
+        if (r3 === piv) continue;
+        var factor = m[r3][piv];
+        for (var c3 = piv; c3 < 4; c3++) {
+          m[r3][c3] -= factor * m[piv][c3];
+        }
+      }
+    }
+    var a = m[0][3], b = m[1][3], c = m[2][3];
+    if (!isFinite(a) || !isFinite(b) || !isFinite(c)) return null;
+    return { a: a, b: b, c: c };
+  }
+
+  // Solve integer angle in [-89..89] using only the steep branch [0..landingPeak] on each side
+  function solveAim(targetHudMm, lastSide, recordedLookup) {
+    var coeffs = getActiveCoeffs();
+    var targetD = hudMmToD(targetHudMm, state.screenMm);
+    var targetSide = targetHudMm > 0 ? 1 : (targetHudMm < 0 ? -1 : (lastSide || 1));
+    var wind = state.wind;
+
+    // Right side steep branch: 0..peakRight (max landing D)
+    var rightAll = [];
+    var peakRightIdx = 0;
+    var peakRightD = -Infinity;
+    for (var th = 0; th <= 89; th++) {
+      var dR = formulaLandD(th, wind, coeffs, 1);
+      rightAll.push({ theta: th, side: 1, landD: dR });
+      if (dR > peakRightD) {
+        peakRightD = dR;
+        peakRightIdx = th;
+      }
+    }
+    var steepCandidates = [];
+    for (var i = 0; i <= peakRightIdx; i++) {
+      steepCandidates.push(rightAll[i]);
+    }
+
+    // Left side steep branch: 0..-peakLeft (min landing D)
+    var leftAll = [];
+    var peakLeftIdx = 0;
+    var peakLeftD = Infinity;
+    for (var thL = 0; thL >= -89; thL--) {
+      var idxL = -thL;
+      var dL = formulaLandD(thL, wind, coeffs, -1);
+      leftAll.push({ theta: thL, side: -1, landD: dL });
+      if (dL < peakLeftD) {
+        peakLeftD = dL;
+        peakLeftIdx = idxL;
+      }
+    }
+    for (var j = 0; j <= peakLeftIdx; j++) {
+      steepCandidates.push(leftAll[j]);
+    }
+
+    var minReachD = Infinity;
+    var maxReachD = -Infinity;
+    var bestFormula = steepCandidates[0];
+    var bestErr = Infinity;
+
+    for (var k = 0; k < steepCandidates.length; k++) {
+      var cand = steepCandidates[k];
+      if (cand.landD < minReachD) minReachD = cand.landD;
+      if (cand.landD > maxReachD) maxReachD = cand.landD;
+      var err = Math.abs(cand.landD - targetD);
+      if (err < bestErr - 1e-9 || (Math.abs(err - bestErr) <= 1e-9 && cand.side === targetSide)) {
+        bestErr = err;
+        bestFormula = cand;
+      }
+    }
+
+    var outOfRange = (targetD < minReachD - 1e-9) || (targetD > maxReachD + 1e-9);
+
+    var chosenTheta = bestFormula.theta;
+    var chosenSide = bestFormula.theta > 0 ? 1 : (bestFormula.theta < 0 ? -1 : bestFormula.side);
+    var chosenLandD = bestFormula.landD;
+    var isRecorded = false;
+
+    // Check recorded shot override (within 20/87.5 d)
+    var bestRec = null;
+    var bestRecErr = Infinity;
+    for (var r = 0; r < recordedLookup.length; r++) {
+      var rec = recordedLookup[r];
+      if (rec.tank !== state.tank || rec.power !== state.shotType) continue;
+      if (rec.w === wind) {
+        var e1 = Math.abs(rec.d - targetD);
+        if (e1 < bestRecErr) {
+          bestRecErr = e1;
+          bestRec = { theta: rec.theta, side: rec.theta < 0 ? -1 : (rec.theta > 0 ? 1 : targetSide), landD: rec.d };
+        }
+      }
+      if (-rec.w === wind) {
+        var e2 = Math.abs(-rec.d - targetD);
+        if (e2 < bestRecErr) {
+          bestRecErr = e2;
+          var mTheta = -rec.theta;
+          bestRec = { theta: mTheta, side: mTheta < 0 ? -1 : (mTheta > 0 ? 1 : targetSide), landD: -rec.d };
+        }
+      }
+    }
+
+    if (bestRec && bestRecErr <= REC_OVERRIDE_TOL_D) {
+      chosenTheta = bestRec.theta;
+      chosenSide = bestRec.side;
+      chosenLandD = bestRec.landD;
+      isRecorded = true;
+      outOfRange = false;
+    }
+
+    var behindTheBack = (targetHudMm !== 0) && (chosenSide !== targetSide);
+    var landHudMm = dToHudMm(chosenLandD, state.screenMm);
+    var missMm = Math.round(landHudMm - targetHudMm);
+
+    return {
+      theta: chosenTheta,
+      absTheta: Math.abs(chosenTheta),
+      horizAngle: 90 - Math.abs(chosenTheta),
+      aimSide: chosenSide,
+      targetSide: targetSide,
+      targetD: targetD,
+      landD: chosenLandD,
+      missMm: missMm,
+      isRecorded: isRecorded,
+      outOfRange: outOfRange,
+      behindTheBack: behindTheBack,
+      coeffs: coeffs
+    };
+  }
+
+  // Audio Context & 12-second Wind Timer
+  var audioCtx = null;
+  function ensureAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function playBeep(freq) {
+    try {
+      var ctx = ensureAudio();
+      if (!ctx) return;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq || 880;
+      gain.gain.setValueAtTime(0.14, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.12);
+    } catch (e) {
+      // Ignore audio errors
+    }
+  }
+
+  var timerActive = false;
+  var timerStartMs = 0;
+  var timerRafId = 0;
+  var timerBeeped = { 3: false, 2: false, 1: false };
+  var TIMER_DURATION_MS = 12000;
+
+  function stopWindTimer() {
+    timerActive = false;
+    if (timerRafId) {
+      cancelAnimationFrame(timerRafId);
+      timerRafId = 0;
+    }
+    var svg = document.getElementById('timerSvg');
+    if (svg) svg.style.display = 'none';
+  }
+
+  function tickWindTimer(now) {
+    if (!timerActive) return;
+    var elapsed = now - timerStartMs;
+    var rem = TIMER_DURATION_MS - elapsed;
+    if (rem <= 0) {
+      stopWindTimer();
+      return;
+    }
+    var secCeil = Math.ceil(rem / 1000);
+    if (secCeil <= 3 && secCeil >= 1 && !timerBeeped[secCeil]) {
+      timerBeeped[secCeil] = true;
+      playBeep(secCeil === 1 ? 1046 : 880);
+    }
+    var frac = Math.max(0, Math.min(1, rem / TIMER_DURATION_MS));
+    var rect = document.getElementById('timerRect');
+    if (rect) {
+      rect.setAttribute('stroke-dashoffset', (1 - frac).toFixed(4));
+    }
+    timerRafId = requestAnimationFrame(tickWindTimer);
+  }
+
+  function onWindChanged(newWind) {
+    var clamped = Math.max(-35, Math.min(35, Math.round(newWind)));
+    var changed = clamped !== state.wind;
+    state.wind = clamped;
+    ensureAudio();
+    // Any wind change starts 12s timer; further wind presses while running do NOT restart it
+    if (changed && !timerActive) {
+      timerActive = true;
+      timerStartMs = performance.now();
+      timerBeeped = { 3: false, 2: false, 1: false };
+      var svg = document.getElementById('timerSvg');
+      var rect = document.getElementById('timerRect');
+      if (svg && rect) {
+        rect.setAttribute('stroke-dashoffset', '0');
+        svg.style.display = 'block';
+      }
+      if (timerRafId) cancelAnimationFrame(timerRafId);
+      timerRafId = requestAnimationFrame(tickWindTimer);
+    }
+    saveState();
+    renderAll();
+  }
+
+  // Build static Wind Gauge 7+7 blocks
+  function initWindBlocksDOM() {
+    var leftWrap = document.getElementById('windLeftBlocks');
+    var rightWrap = document.getElementById('windRightBlocks');
+    leftWrap.innerHTML = '';
+    rightWrap.innerHTML = '';
+    for (var i = 0; i < 7; i++) {
+      var bL = document.createElement('div');
+      bL.className = 'wind-block wind-block-left';
+      var fL = document.createElement('div');
+      fL.className = 'wind-fill-left';
+      fL.id = 'wFillL_' + (6 - i);
+      bL.appendChild(fL);
+      leftWrap.appendChild(bL);
+    }
+    for (var j = 0; j < 7; j++) {
+      var bR = document.createElement('div');
+      bR.className = 'wind-block wind-block-right';
+      var fR = document.createElement('div');
+      fR.className = 'wind-fill-right';
+      fR.id = 'wFillR_' + j;
+      bR.appendChild(fR);
+      rightWrap.appendChild(bR);
+    }
+  }
+
+  // Draw Trajectory Preview (true scale in d, flat ground, fixed non-shrinking labels)
+  function drawTrajectoryPreview(activeSol) {
+    if (!state.previewOpen) return;
+    var canvas = document.getElementById('trajCanvas');
+    if (!canvas) return;
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 380;
+    var cssH = canvas.clientHeight || 148;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    var coeffs = activeSol.coeffs;
+    var rad = (activeSol.theta * Math.PI) / 180;
+    var sin2 = Math.sin(2 * rad);
+    var cosT = Math.cos(rad);
+    var cos2 = Math.cos(2 * rad);
+    var s2 = coeffs.s * coeffs.s;
+    var cSigned = (activeSol.aimSide < 0 ? -1 : 1) * coeffs.c;
+
+    var pts = [];
+    var minX = Math.min(0, activeSol.targetD);
+    var maxX = Math.max(0, activeSol.targetD);
+    var maxY = 2;
+    var steps = 64;
+    for (var i = 0; i <= steps; i++) {
+      var u = i / steps;
+      var x = s2 * (coeffs.a * sin2 + cSigned * cos2) * u + s2 * (coeffs.b * state.wind * cosT * cosT) * u * u;
+      var y = 2 * s2 * coeffs.a * cosT * cosT * u * (1 - u);
+      pts.push({ x: x, y: y });
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+
+    var padLeftPx = 18;
+    var padRightPx = 18;
+    var padTopPx = 24;
+    var padBotPx = 22;
+    var availW = Math.max(60, cssW - padLeftPx - padRightPx);
+    var availH = Math.max(40, cssH - padTopPx - padBotPx);
+
+    var spanX = Math.max(6, (maxX - minX) + 2.5);
+    var centerD = (minX + maxX) / 2;
+    var spanY = Math.max(3, maxY + 1.2);
+
+    var pxPerD = Math.min(availW / spanX, availH / spanY);
+    var groundY = cssH - padBotPx;
+    var originX = (cssW / 2) - centerD * pxPerD;
+
+    function toPxX(dVal) { return originX + dVal * pxPerD; }
+    function toPxY(hVal) { return groundY - hVal * pxPerD; }
+
+    var visMinD = (6 - originX) / pxPerD;
+    var visMaxD = (cssW - 6 - originX) / pxPerD;
+
+    ctx.strokeStyle = '#3f3f46';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(6, groundY);
+    ctx.lineTo(cssW - 6, groundY);
+    ctx.stroke();
+
+    var firstTick = Math.ceil(visMinD / 5) * 5;
+    var lastTick = Math.floor(visMaxD / 5) * 5;
+    var tickCount = Math.round((lastTick - firstTick) / 5);
+    var stepMult = tickCount > 14 ? 10 : 5;
+    firstTick = Math.ceil(visMinD / stepMult) * stepMult;
+    lastTick = Math.floor(visMaxD / stepMult) * stepMult;
+
+    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (var td = firstTick; td <= lastTick; td += stepMult) {
+      var tx = toPxX(td);
+      ctx.strokeStyle = td === 0 ? '#ffffff' : '#52525b';
+      ctx.beginPath();
+      ctx.moveTo(tx, groundY);
+      ctx.lineTo(tx, groundY + 4);
+      ctx.stroke();
+      ctx.fillStyle = td === 0 ? '#e4e4e7' : '#71717a';
+      ctx.fillText(String(td), tx, groundY + 6);
+    }
+
+    ctx.strokeStyle = activeSol.outOfRange ? '#ef4444' : (state.shotType === 'Max' ? '#e4e4e7' : '#f87171');
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (var p = 0; p < pts.length; p++) {
+      var px = toPxX(pts[p].x);
+      var py = toPxY(pts[p].y);
+      if (p === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    var tankX = toPxX(0);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(tankX, groundY, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    var targX = toPxX(activeSol.targetD);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(targX, groundY - 7);
+    ctx.lineTo(targX, groundY + 3);
+    ctx.stroke();
+
+    var dStr = activeSol.targetD.toFixed(1);
+    var shotStr = ' ' + state.shotType;
+    ctx.font = '700 12.5px system-ui, -apple-system, sans-serif';
+    var wD = ctx.measureText(dStr).width;
+    var wS = ctx.measureText(shotStr).width;
+    var totalW = wD + wS;
+    var labelStartX = Math.max(4, Math.min(cssW - totalW - 4, targX - totalW / 2));
+    var labelY = Math.max(2, groundY - 25);
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.fillRect(labelStartX - 3, labelY - 1, totalW + 6, 15);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(dStr, labelStartX, labelY);
+    ctx.fillStyle = state.shotType === 'Max' ? '#ffffff' : '#ef4444';
+    ctx.fillText(shotStr, labelStartX + wD, labelY);
+  }
+
+  var BAND_PALETTES = {
+    grey:   { light: '#52525b', dark: '#34343a' },
+    green:  { light: '#2f6f44', dark: '#1e492c' },
+    yellow: { light: '#8c7628', dark: '#5c4d19' },
+    red:    { light: '#8a3232', dark: '#591f1f' },
+    blue:   { light: '#315d8a', dark: '#1f3c5a' }
+  };
+
+  function getBandColor(k) {
+    var band;
+    if (k <= 5) band = BAND_PALETTES.grey;
+    else if (k <= 10) band = BAND_PALETTES.green;
+    else if (k <= 15) band = BAND_PALETTES.yellow;
+    else if (k <= 20) band = BAND_PALETTES.red;
+    else band = BAND_PALETTES.blue;
+    return (k % 2 === 1) ? band.light : band.dark;
+  }
+
+  function drawTargetScaleCanvas(canvas, targetD, targetSide) {
+    var dpr = window.devicePixelRatio || 1;
+    var cssW = canvas.clientWidth || 360;
+    var cssH = canvas.clientHeight || 24;
+    if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
+      canvas.width = Math.round(cssW * dpr);
+      canvas.height = Math.round(cssH * dpr);
+    }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    var SPAN_D = 24.0;
+    var lineW = 2;
+    var scaleW = cssW - lineW;
+    var isRight = targetSide >= 0;
+    var scaleLeft = isRight ? lineW : 0;
+
+    function uToX(u) {
+      var clamped = Math.max(0, Math.min(SPAN_D, u));
+      return isRight
+        ? (scaleLeft + (clamped / SPAN_D) * scaleW)
+        : (scaleLeft + scaleW - (clamped / SPAN_D) * scaleW);
+    }
+
+    ctx.font = '700 10px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (var k = 0; k <= 24; k++) {
+      var u0 = Math.max(0, k - 0.5);
+      var u1 = Math.min(SPAN_D, k + 0.5);
+      if (u1 <= u0) continue;
+      var xA = uToX(u0);
+      var xB = uToX(u1);
+      var leftX = Math.min(xA, xB);
+      var widthPx = Math.abs(xB - xA);
+      ctx.fillStyle = getBandColor(k);
+      ctx.fillRect(leftX, 0, widthPx, cssH);
+
+      if (k % 2 === 1 && k <= 23) {
+        var cx = uToX(k);
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.fillText(String(k), cx, cssH / 2 + 0.5);
+      }
+    }
+
+    var absD = Math.abs(targetD);
+    var mCenter = Math.min(SPAN_D, absD);
+    var m0 = Math.max(0, mCenter - 0.5);
+    var m1 = Math.min(SPAN_D, mCenter + 0.5);
+    if (m1 - m0 < 0.25) {
+      if (mCenter <= 0.25) { m0 = 0; m1 = 0.5; }
+      else { m0 = SPAN_D - 0.5; m1 = SPAN_D; }
+    }
+    var mxA = uToX(m0);
+    var mxB = uToX(m1);
+    var mLeft = Math.min(mxA, mxB);
+    var mWidth = Math.max(3, Math.abs(mxB - mxA));
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(mLeft, 0, mWidth, cssH);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mLeft + 1, 1, Math.max(1, mWidth - 2), cssH - 2);
+
+    ctx.fillStyle = '#ffffff';
+    if (isRight) {
+      ctx.fillRect(0, 0, lineW, cssH);
+    } else {
+      ctx.fillRect(cssW - lineW, 0, lineW, cssH);
+    }
+  }
+
+  var activeDraftInputId = null;
+
+  function showToast(msg) {
+    var el = document.getElementById('statusToast');
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function() { el.textContent = ''; }, 1800);
+  }
+
+  function formatScreenNum(n) {
+    var r = Math.round(n * 100) / 100;
+    return String(r);
+  }
+
+  var latestImplied = null;
+
+  function renderTopBar(recordedLookup) {
+    var coeffs = getActiveCoeffs();
+    var topEl = document.getElementById('topCoeffLine');
+    topEl.innerHTML =
+      coeffs.a.toFixed(3) + ';' +
+      coeffs.b.toFixed(3) + ';' +
+      coeffs.c.toFixed(3) + ';' +
+      coeffs.s.toFixed(3) + ';' +
+      '<span class="coeff-screen">' + formatScreenNum(state.screenMm) + '</span>';
+
+    document.getElementById('poolCountEl').textContent = String(state.rawPool.length);
+
+    var recForCurrent = 0;
+    for (var i = 0; i < recordedLookup.length; i++) {
+      if (recordedLookup[i].tank === state.tank && recordedLookup[i].power === state.shotType) {
+        recForCurrent++;
+      }
+    }
+    document.getElementById('recCountEl').textContent = String(recForCurrent);
+
+    latestImplied = computeImpliedCarrotABC();
+    var impEl = document.getElementById('impliedCoeffEl');
+    var useBtn = document.getElementById('useImpliedBtn');
+    if (latestImplied) {
+      impEl.textContent =
+        latestImplied.a.toFixed(3) + ';' +
+        latestImplied.b.toFixed(3) + ';' +
+        latestImplied.c.toFixed(3);
+      useBtn.disabled = false;
+    } else {
+      impEl.textContent = '—;—;—';
+      useBtn.disabled = true;
+    }
+  }
+
+  function ensureTargetCardsDOM() {
+    var wrap = document.getElementById('targetsList');
+    if (wrap.children.length === state.targets.length) return;
+    wrap.innerHTML = '';
+
+    state.targets.forEach(function(tg, idx) {
+      var card = document.createElement('div');
+      card.className = 'target-card';
+      card.dataset.idx = String(idx);
+
+      var isFirst = idx === 0;
+      var canAdd = isFirst && state.targets.length < 4;
+
+      card.innerHTML =
+        '<div class="card-top-row">' +
+          '<div class="card-left-stack">' +
+            '<button type="button" class="target-name-btn' + (canAdd ? ' can-add' : '') + '" data-action="name" data-idx="' + idx + '">Target ' + (idx + 1) + (canAdd ? ' +' : '') + '</button>' +
+            '<button type="button" class="flip-btn" data-action="flip" data-idx="' + idx + '">Flip</button>' +
+          '</div>' +
+          '<div class="card-right-actions">' +
+            (!isFirst ? '<button type="button" class="remove-target-btn" data-action="remove" data-idx="' + idx + '" aria-label="Remove target">×</button>' : '') +
+            '<button type="button" class="hit-btn" data-action="hit" data-idx="' + idx + '">Hit</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="angle-grid">' +
+          '<div class="miss-cell" id="missCell_' + idx + '"></div>' +
+          '<div class="angle-center-wrap">' +
+            '<div class="side-slot" id="leftArrowSlot_' + idx + '"></div>' +
+            '<div style="position:relative;display:flex;align-items:center;">' +
+              '<span class="rec-badge" id="recBadge_' + idx + '" style="display:none;">R</span>' +
+              '<div class="big-angle" id="bigAngle_' + idx + '">0°</div>' +
+            '</div>' +
+            '<div class="side-slot" id="rightArrowSlot_' + idx + '"></div>' +
+          '</div>' +
+          '<div class="horiz-cell" id="horizCell_' + idx + '">90°</div>' +
+        '</div>' +
+        '<div class="dist-controls">' +
+          '<button type="button" class="step-btn" data-action="step" data-step="big-neg" data-idx="' + idx + '" aria-label="Minus 1 d">«</button>' +
+          '<button type="button" class="step-btn" data-action="step" data-step="sm-neg" data-idx="' + idx + '" aria-label="Minus 1 mm">‹</button>' +
+          '<input type="text" inputmode="text" enterkeyhint="done" class="dist-input" id="distInput_' + idx + '" data-idx="' + idx + '" aria-label="Target HUD distance">' +
+          '<button type="button" class="step-btn" data-action="step" data-step="sm-pos" data-idx="' + idx + '" aria-label="Plus 1 mm">›</button>' +
+          '<button type="button" class="step-btn" data-action="step" data-step="big-pos" data-idx="' + idx + '" aria-label="Plus 1 d">»</button>' +
+        '</div>' +
+        '<div class="scale-container" data-idx="' + idx + '">' +
+          '<canvas class="target-scale-canvas" id="scaleCanvas_' + idx + '"></canvas>' +
+        '</div>';
+
+      wrap.appendChild(card);
+
+      var inp = card.querySelector('.dist-input');
+      inp.value = String(tg.hudMm);
+
+      inp.addEventListener('focus', function() {
+        activeDraftInputId = inp.id;
+        state.activeTargetIdx = idx;
+        setTimeout(function() {
+          try { inp.select(); } catch (e) {}
+        }, 0);
+      });
+      inp.addEventListener('mouseup', function(ev) {
+        if (document.activeElement === inp) ev.preventDefault();
+      });
+      inp.addEventListener('input', function() {
+        var raw = inp.value.trim();
+        if (raw === '-' || raw === '' || raw === '-.') {
+          if (raw === '-') {
+            state.targets[idx].lastSide = -1;
+          }
+          return;
+        }
+        var num = Number(raw);
+        if (isFinite(num)) {
+          state.targets[idx].hudMm = num;
+          if (num !== 0) state.targets[idx].lastSide = num > 0 ? 1 : -1;
+          saveState();
+          renderCalculatedViews();
+        }
+      });
+      inp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          inp.blur();
+          jumpToTop(true);
+        }
+      });
+      inp.addEventListener('blur', function() {
+        activeDraftInputId = null;
+        var raw = inp.value.trim();
+        var num = Number(raw);
+        if (!isFinite(num) || raw === '' || raw === '-') {
+          inp.value = String(state.targets[idx].hudMm);
+        } else {
+          state.targets[idx].hudMm = num;
+          if (num !== 0) state.targets[idx].lastSide = num > 0 ? 1 : -1;
+          inp.value = String(num);
+        }
+        saveState();
+        renderAll();
+        setTimeout(function() {
+          var ae = document.activeElement;
+          if (!ae || (ae.tagName !== 'INPUT' && ae.tagName !== 'SELECT')) {
+            jumpToTop(true);
+          }
+        }, 60);
+      });
+
+      var scaleBox = card.querySelector('.scale-container');
+      var draggingScale = false;
+      function updateFromScalePointer(ev) {
+        var rect = scaleBox.getBoundingClientRect();
+        if (rect.width <= 4) return;
+        var tObj = state.targets[idx];
+        var side = tObj.hudMm > 0 ? 1 : (tObj.hudMm < 0 ? -1 : (tObj.lastSide || 1));
+        var rel = (ev.clientX - rect.left) / rect.width;
+        rel = Math.max(0, Math.min(1, rel));
+        var uD = side >= 0 ? (rel * 24) : ((1 - rel) * 24);
+        var mm = Math.round(dToHudMm(uD, state.screenMm));
+        tObj.hudMm = side * mm;
+        tObj.lastSide = side;
+        saveState();
+        renderAll();
+      }
+      scaleBox.addEventListener('pointerdown', function(ev) {
+        state.activeTargetIdx = idx;
+        draggingScale = true;
+        try { scaleBox.setPointerCapture(ev.pointerId); } catch (e) {}
+        updateFromScalePointer(ev);
+      });
+      scaleBox.addEventListener('pointermove', function(ev) {
+        if (!draggingScale) return;
+        updateFromScalePointer(ev);
+      });
+      scaleBox.addEventListener('pointerup', function() { draggingScale = false; });
+      scaleBox.addEventListener('pointercancel', function() { draggingScale = false; });
+    });
+  }
+
+  function updateTargetCardsReadouts(recordedLookup) {
+    ensureTargetCardsDOM();
+    var wrap = document.getElementById('targetsList');
+    var cards = wrap.children;
+    var activeSol = null;
+
+    for (var idx = 0; idx < state.targets.length; idx++) {
+      var tg = state.targets[idx];
+      var card = cards[idx];
+      if (!card) continue;
+      if (idx === state.activeTargetIdx && state.targets.length > 1) {
+        card.classList.add('active-card');
+      } else {
+        card.classList.remove('active-card');
+      }
+
+      var nameBtn = card.querySelector('.target-name-btn');
+      if (idx === 0) {
+        var canAdd = state.targets.length < 4;
+        nameBtn.textContent = 'Target 1' + (canAdd ? ' +' : '');
+        nameBtn.classList.toggle('can-add', canAdd);
+      }
+
+      var inp = document.getElementById('distInput_' + idx);
+      if (inp && activeDraftInputId !== inp.id) {
+        inp.value = String(tg.hudMm);
+      }
+
+      var sol = solveAim(tg.hudMm, tg.lastSide, recordedLookup);
+      if (idx === state.activeTargetIdx) activeSol = sol;
+
+      var missEl = document.getElementById('missCell_' + idx);
+      if (sol.missMm === 0) {
+        missEl.textContent = '';
+      } else if (sol.missMm > 0) {
+        missEl.textContent = sol.missMm + ' right';
+      } else {
+        missEl.textContent = Math.abs(sol.missMm) + ' left';
+      }
+
+      var recEl = document.getElementById('recBadge_' + idx);
+      recEl.style.display = sol.isRecorded ? 'inline' : 'none';
+
+      var bigEl = document.getElementById('bigAngle_' + idx);
+      bigEl.textContent = sol.absTheta + '°';
+      bigEl.className = 'big-angle';
+      if (sol.outOfRange) {
+        bigEl.classList.add('oor-flash');
+      } else if (state.shotType !== 'Max') {
+        bigEl.classList.add('non-max-solid');
+      }
+      if (sol.behindTheBack) {
+        bigEl.classList.add('btb-angle');
+      }
+
+      var leftSlot = document.getElementById('leftArrowSlot_' + idx);
+      var rightSlot = document.getElementById('rightArrowSlot_' + idx);
+      var arrowCls = 'aim-arrow' + (sol.behindTheBack ? ' btb-arrow' : '');
+      if (sol.aimSide < 0) {
+        leftSlot.innerHTML = '<span class="' + arrowCls + '">◀</span>';
+        rightSlot.innerHTML = '';
+      } else {
+        leftSlot.innerHTML = '';
+        rightSlot.innerHTML = '<span class="' + arrowCls + '">▶</span>';
+      }
+
+      var horizEl = document.getElementById('horizCell_' + idx);
+      horizEl.textContent = sol.horizAngle + '°';
+
+      var scaleCanvas = document.getElementById('scaleCanvas_' + idx);
+      if (scaleCanvas) {
+        drawTargetScaleCanvas(scaleCanvas, sol.targetD, sol.targetSide);
+      }
+    }
+
+    if (!activeSol && state.targets.length > 0) {
+      activeSol = solveAim(state.targets[0].hudMm, state.targets[0].lastSide, recordedLookup);
+    }
+    return activeSol;
+  }
+
+  function renderShotTypeAndTank() {
+    var sel = document.getElementById('tankQuickSelect');
+    if (sel.options.length !== TANKS.length) {
+      sel.innerHTML = '';
+      TANKS.forEach(function(t) {
+        var opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        sel.appendChild(opt);
+      });
+    }
+    sel.value = state.tank;
+
+    var btns = document.querySelectorAll('.shot-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var st = b.getAttribute('data-shot');
+      b.className = 'shot-btn';
+      if (st === state.shotType) {
+        b.classList.add(st === 'Max' ? 'active-max' : 'active-nonmax');
+      }
+    }
+  }
+
+  function renderWind() {
+    var w = state.wind;
+    var digits = document.getElementById('windDigits');
+    var numBtn = document.getElementById('windNumBtn');
+    digits.textContent = String(Math.abs(w));
+    numBtn.classList.toggle('wind-neg', w < 0);
+    numBtn.classList.toggle('wind-pos', w > 0);
+
+    var absL = w < 0 ? -w : 0;
+    var absR = w > 0 ? w : 0;
+    for (var i = 0; i < 7; i++) {
+      var low = i * 5;
+      var fracL = Math.max(0, Math.min(1, (absL - low) / 5));
+      var fracR = Math.max(0, Math.min(1, (absR - low) / 5));
+      var elL = document.getElementById('wFillL_' + i);
+      var elR = document.getElementById('wFillR_' + i);
+      if (elL) elL.style.width = (fracL * 100).toFixed(1) + '%';
+      if (elR) elR.style.width = (fracR * 100).toFixed(1) + '%';
+    }
+  }
+
+  function renderHistory() {
+    document.getElementById('histCountEl').textContent = String(state.history.length);
+    var list = document.getElementById('historyList');
+    if (state.history.length === 0) {
+      list.innerHTML = '<div class="empty-line">—</div>';
+      return;
+    }
+    if (activeDraftInputId && activeDraftInputId.indexOf('histDist_') === 0) {
+      return;
+    }
+    list.innerHTML = '';
+    state.history.forEach(function(h, idx) {
+      var row = document.createElement('div');
+      row.className = 'history-row';
+      row.innerHTML =
+        '<span>' + h.theta + '°</span>' +
+        '<span>' + (h.w > 0 ? '+' + h.w : h.w) + '</span>' +
+        '<input type="text" inputmode="text" enterkeyhint="done" class="hist-dist-input" id="histDist_' + idx + '" value="' + h.hudMm + '" aria-label="History HUD distance">' +
+        '<span class="hist-meta">' + h.tank + '</span>' +
+        '<span class="hist-meta" style="color:' + (h.power === 'Max' ? '#e4e4e7' : '#f87171') + ';">' + h.power + '</span>' +
+        '<span class="hist-meta" style="color:#ef4444;">' + formatScreenNum(h.screenMm) + '</span>';
+      list.appendChild(row);
+
+      var inp = row.querySelector('.hist-dist-input');
+      inp.addEventListener('focus', function() {
+        activeDraftInputId = inp.id;
+        setTimeout(function() { try { inp.select(); } catch (e) {} }, 0);
+      });
+      inp.addEventListener('mouseup', function(ev) {
+        if (document.activeElement === inp) ev.preventDefault();
+      });
+      inp.addEventListener('input', function() {
+        var raw = inp.value.trim();
+        if (raw === '-' || raw === '') return;
+        var v = Number(raw);
+        if (isFinite(v)) {
+          state.history[idx].hudMm = v;
+          saveState();
+          renderCalculatedViews();
+        }
+      });
+      inp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          inp.blur();
+          jumpToTop(true);
+        }
+      });
+      inp.addEventListener('blur', function() {
+        activeDraftInputId = null;
+        var raw = inp.value.trim();
+        var v = Number(raw);
+        if (isFinite(v) && raw !== '') {
+          state.history[idx].hudMm = v;
+        }
+        inp.value = String(state.history[idx].hudMm);
+        saveState();
+        renderCalculatedViews();
+      });
+    });
+  }
+
+  function renderTunePanel() {
+    var body = document.getElementById('tuneBody');
+    body.style.display = state.tuneOpen ? 'flex' : 'none';
+    document.getElementById('tuneChevron').textContent = state.tuneOpen ? '▾' : '▸';
+    if (!state.tuneOpen) return;
+    if (activeDraftInputId && activeDraftInputId.indexOf('tune_') === 0) return;
+
+    var grid = document.getElementById('tuneTanksGrid');
+    grid.innerHTML =
+      '<div></div><div class="tune-hdr">a</div><div class="tune-hdr">b</div><div class="tune-hdr">c</div>';
+
+    TANKS.forEach(function(t) {
+      var tk = state.tanks[t];
+      var nameBtn = document.createElement('button');
+      nameBtn.type = 'button';
+      nameBtn.className = 'tune-tank-name' + (state.tank === t ? ' selected-tank' : '');
+      nameBtn.textContent = t;
+      nameBtn.addEventListener('click', function() {
+        state.tank = t;
+        saveState();
+        renderAll();
+      });
+      grid.appendChild(nameBtn);
+
+      ['a', 'b', 'c'].forEach(function(field) {
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.inputMode = 'text';
+        inp.enterKeyHint = 'done';
+        inp.className = 'num-field';
+        inp.id = 'tune_' + t + '_' + field;
+        inp.value = String(Math.round(tk[field] * 10000) / 10000);
+        inp.addEventListener('focus', function() {
+          activeDraftInputId = inp.id;
+          setTimeout(function() { try { inp.select(); } catch (e) {} }, 0);
+        });
+        inp.addEventListener('input', function() {
+          var raw = inp.value.trim();
+          if (raw === '-' || raw === '' || raw === '-.') return;
+          var v = Number(raw);
+          if (isFinite(v)) {
+            state.tanks[t][field] = v;
+            saveState();
+            renderCalculatedViews();
+          }
+        });
+        inp.addEventListener('keydown', function(ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); }
+        });
+        inp.addEventListener('blur', function() {
+          activeDraftInputId = null;
+          inp.value = String(Math.round(state.tanks[t][field] * 10000) / 10000);
+          renderAll();
+        });
+        grid.appendChild(inp);
+      });
+    });
+
+    var sGrid = document.getElementById('tuneNonMaxGrid');
+    sGrid.innerHTML = '';
+    ['Full', 'Half', 'Third', 'Fourth'].forEach(function(p) {
+      var box = document.createElement('div');
+      box.className = 'nonmax-item';
+      var lbl = document.createElement('span');
+      lbl.textContent = p + ' s';
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.enterKeyHint = 'done';
+      inp.className = 'num-field';
+      inp.id = 'tune_s_' + p;
+      inp.value = state.nonMaxS[p].toFixed(4);
+      inp.addEventListener('focus', function() {
+        activeDraftInputId = inp.id;
+        setTimeout(function() { try { inp.select(); } catch (e) {} }, 0);
+      });
+      inp.addEventListener('input', function() {
+        var v = Number(inp.value.trim());
+        if (isFinite(v) && v > 0.05) {
+          state.nonMaxS[p] = v;
+          saveState();
+          renderCalculatedViews();
+        }
+      });
+      inp.addEventListener('keydown', function(ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); }
+      });
+      inp.addEventListener('blur', function() {
+        activeDraftInputId = null;
+        inp.value = state.nonMaxS[p].toFixed(4);
+        renderAll();
+      });
+      box.appendChild(lbl);
+      box.appendChild(inp);
+      sGrid.appendChild(box);
+    });
+  }
+
+  function renderScreenPanel() {
+    var body = document.getElementById('screenBody');
+    body.style.display = state.screenOpen ? 'flex' : 'none';
+    document.getElementById('screenChevron').textContent = state.screenOpen ? '▾' : '▸';
+
+    var presets = document.querySelectorAll('.screen-preset');
+    for (var i = 0; i < presets.length; i++) {
+      var pv = Number(presets[i].getAttribute('data-preset'));
+      presets[i].classList.toggle('active-preset', Math.abs(state.screenMm - pv) < 0.01);
+    }
+
+    var inp = document.getElementById('customScreenInput');
+    if (activeDraftInputId !== 'customScreenInput') {
+      inp.value = formatScreenNum(state.screenMm);
+    }
+    var hps = getHudPerScreen(state.screenMm);
+    document.getElementById('realMmText').textContent = formatScreenNum(state.screenMm) + ' mm';
+    document.getElementById('mapMmText').textContent = hps.toFixed(2) + ' mm';
+  }
+
+  function renderPreviewSection(activeSol) {
+    var body = document.getElementById('previewBody');
+    body.style.display = state.previewOpen ? 'block' : 'none';
+    document.getElementById('previewChevron').textContent = state.previewOpen ? '▾' : '▸';
+    if (state.previewOpen && activeSol) {
+      drawTrajectoryPreview(activeSol);
+    }
+  }
+
+  function renderCalculatedViews() {
+    var recLookup = getCombinedRecordedLookup();
+    renderTopBar(recLookup);
+    var activeSol = updateTargetCardsReadouts(recLookup);
+    renderPreviewSection(activeSol);
+    renderScreenPanel();
+  }
+
+  function renderAll() {
+    var recLookup = getCombinedRecordedLookup();
+    renderTopBar(recLookup);
+    var activeSol = updateTargetCardsReadouts(recLookup);
+    renderPreviewSection(activeSol);
+    renderShotTypeAndTank();
+    renderWind();
+    renderHistory();
+    renderTunePanel();
+    renderScreenPanel();
+  }
+
+  function downloadCsv(filename, text) {
+    var blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function parsePoolCsv(text) {
+    var lines = text.split(/\r?\n/);
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var parts = line.split(',').map(function(s) { return s.trim().replace(/^"|"$/g, ''); });
+      if (parts.length < 5) continue;
+      if (i === 0 && isNaN(Number(parts[2]))) continue;
+      var th = Number(parts[2]);
+      var w = Number(parts[3]);
+      var d = Number(parts[4]);
+      if (!isFinite(th) || !isFinite(w) || !isFinite(d)) continue;
+      out.push({
+        tank: normalizeTankName(parts[0]),
+        power: normalizeShotType(parts[1]),
+        theta: Math.round(th),
+        w: Math.round(w),
+        d: d
+      });
+    }
+    return out;
+  }
+
+  function bindEvents() {
+    document.getElementById('useImpliedBtn').addEventListener('click', function() {
+      if (!latestImplied) return;
+      state.tanks.Carrot.a = latestImplied.a;
+      state.tanks.Carrot.b = latestImplied.b;
+      state.tanks.Carrot.c = latestImplied.c;
+      state.nonMaxS = computeNonMaxSFromCarrot(latestImplied.a, latestImplied.c);
+      saveState();
+      renderAll();
+      jumpToTop(false);
+    });
+
+    document.getElementById('previewToggleBtn').addEventListener('click', function() {
+      state.previewOpen = !state.previewOpen;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('targetsList').addEventListener('click', function(ev) {
+      var cardEl = ev.target.closest('.target-card');
+      if (cardEl && cardEl.dataset.idx !== undefined) {
+        var cIdx = Number(cardEl.dataset.idx);
+        if (cIdx !== state.activeTargetIdx) {
+          state.activeTargetIdx = cIdx;
+        }
+      }
+      var btn = ev.target.closest('button[data-action]');
+      if (!btn) {
+        renderCalculatedViews();
+        return;
+      }
+      var action = btn.getAttribute('data-action');
+      var idx = Number(btn.getAttribute('data-idx'));
+      var tg = state.targets[idx];
+      if (!tg) return;
+
+      if (action === 'name') {
+        if (idx === 0 && state.targets.length < 4) {
+          state.targets.push({
+            id: state.nextTargetId++,
+            hudMm: tg.hudMm,
+            lastSide: tg.lastSide || 1
+          });
+          state.activeTargetIdx = state.targets.length - 1;
+          saveState();
+          renderAll();
+        } else {
+          state.activeTargetIdx = idx;
+          saveState();
+          renderCalculatedViews();
+        }
+      } else if (action === 'remove') {
+        if (idx > 0 && state.targets.length > 1) {
+          state.targets.splice(idx, 1);
+          state.activeTargetIdx = Math.min(state.activeTargetIdx, state.targets.length - 1);
+          document.getElementById('targetsList').innerHTML = '';
+          saveState();
+          renderAll();
+        }
+      } else if (action === 'flip') {
+        tg.hudMm = -tg.hudMm;
+        tg.lastSide = tg.hudMm !== 0 ? (tg.hudMm > 0 ? 1 : -1) : -(tg.lastSide || 1);
+        state.activeTargetIdx = idx;
+        saveState();
+        renderAll();
+      } else if (action === 'step') {
+        var kind = btn.getAttribute('data-step');
+        var oneD = getOneDMm();
+        var delta = 0;
+        if (kind === 'big-neg') delta = -oneD;
+        else if (kind === 'sm-neg') delta = -1;
+        else if (kind === 'sm-pos') delta = 1;
+        else if (kind === 'big-pos') delta = oneD;
+        tg.hudMm = Math.round((tg.hudMm + delta) * 100) / 100;
+        if (tg.hudMm !== 0) tg.lastSide = tg.hudMm > 0 ? 1 : -1;
+        state.activeTargetIdx = idx;
+        saveState();
+        renderAll();
+      } else if (action === 'hit') {
+        var recLookup = getCombinedRecordedLookup();
+        var sol = solveAim(tg.hudMm, tg.lastSide, recLookup);
+        state.history.unshift({
+          theta: sol.theta,
+          w: state.wind,
+          hudMm: tg.hudMm,
+          tank: state.tank,
+          power: state.shotType,
+          screenMm: state.screenMm
+        });
+        if (state.history.length > 100) state.history.length = 100;
+        state.activeTargetIdx = idx;
+        saveState();
+        renderAll();
+        jumpToTop(false);
+      }
+    });
+
+    document.getElementById('tankQuickSelect').addEventListener('change', function(ev) {
+      state.tank = normalizeTankName(ev.target.value);
+      saveState();
+      renderAll();
+    });
+    var shotBtns = document.querySelectorAll('.shot-btn');
+    for (var i = 0; i < shotBtns.length; i++) {
+      shotBtns[i].addEventListener('click', function() {
+        state.shotType = normalizeShotType(this.getAttribute('data-shot'));
+        saveState();
+        renderAll();
+      });
+    }
+
+    document.getElementById('windMicroLeft').addEventListener('click', function() { onWindChanged(state.wind - 1); });
+    document.getElementById('windMicroRight').addEventListener('click', function() { onWindChanged(state.wind + 1); });
+    document.getElementById('windStepL2').addEventListener('click', function() { onWindChanged(state.wind - 10); });
+    document.getElementById('windStepL1').addEventListener('click', function() { onWindChanged(state.wind - 5); });
+    document.getElementById('windStepR1').addEventListener('click', function() { onWindChanged(state.wind + 5); });
+    document.getElementById('windStepR2').addEventListener('click', function() { onWindChanged(state.wind + 10); });
+    document.getElementById('windJumpLeft').addEventListener('click', function() { onWindChanged(-35); });
+    document.getElementById('windJumpCenter').addEventListener('click', function() { onWindChanged(0); });
+    document.getElementById('windJumpRight').addEventListener('click', function() { onWindChanged(35); });
+
+    document.getElementById('windNumBtn').addEventListener('click', function() {
+      stopWindTimer();
+    });
+
+    var gaugeBar = document.getElementById('windGaugeBar');
+    var draggingWind = false;
+    function updateWindFromPointer(ev) {
+      var rect = gaugeBar.getBoundingClientRect();
+      if (rect.width <= 4) return;
+      var norm = (ev.clientX - rect.left) / rect.width;
+      norm = Math.max(0, Math.min(1, norm));
+      var val = Math.round((norm * 70) - 35);
+      onWindChanged(val);
+    }
+    gaugeBar.addEventListener('pointerdown', function(ev) {
+      draggingWind = true;
+      try { gaugeBar.setPointerCapture(ev.pointerId); } catch (e) {}
+      updateWindFromPointer(ev);
+    });
+    gaugeBar.addEventListener('pointermove', function(ev) {
+      if (!draggingWind) return;
+      updateWindFromPointer(ev);
+    });
+    gaugeBar.addEventListener('pointerup', function() { draggingWind = false; });
+    gaugeBar.addEventListener('pointercancel', function() { draggingWind = false; });
+
+    document.getElementById('histDoneBtn').addEventListener('click', function() {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      saveState();
+      renderAll();
+      jumpToTop(true);
+    });
+
+    document.getElementById('histClearBtn').addEventListener('click', function() {
+      state.history = [];
+      saveState();
+      renderAll();
+      jumpToTop(false);
+    });
+
+    document.getElementById('histMoveBtn').addEventListener('click', function() {
+      if (state.history.length > 0) {
+        for (var i = state.history.length - 1; i >= 0; i--) {
+          var h = state.history[i];
+          state.rawPool.push({
+            tank: h.tank,
+            power: h.power,
+            theta: h.theta,
+            w: h.w,
+            d: hudMmToD(h.hudMm, h.screenMm)
+          });
+        }
+        state.history = [];
+        saveState();
+        renderAll();
+      }
+      jumpToTop(false);
+    });
+
+    document.getElementById('exportHistBtn').addEventListener('click', function() {
+      var rows = ['angle,wind,hudMm,tank,power,screenMm'];
+      state.history.forEach(function(h) {
+        rows.push([h.theta, h.w, h.hudMm, h.tank, h.power, h.screenMm].join(','));
+      });
+      downloadCsv('crazy-tank-history.csv', rows.join('\n'));
+    });
+
+    document.getElementById('exportPoolBtn').addEventListener('click', function() {
+      var rows = ['tank,power,θ,w,d'];
+      state.rawPool.forEach(function(p) {
+        rows.push([p.tank, p.power, p.theta, p.w, Number(p.d.toFixed(6))].join(','));
+      });
+      downloadCsv('crazy-tank-pool.csv', rows.join('\n'));
+    });
+
+    var importMode = 'replace';
+    var fileInp = document.getElementById('poolFileInput');
+
+    document.getElementById('replacePoolBtn').addEventListener('click', function() {
+      importMode = 'replace';
+      fileInp.value = '';
+      fileInp.click();
+    });
+
+    document.getElementById('addPoolBtn').addEventListener('click', function() {
+      importMode = 'add';
+      fileInp.value = '';
+      fileInp.click();
+    });
+
+    fileInp.addEventListener('change', function() {
+      var file = fileInp.files && fileInp.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        var parsed = parsePoolCsv(String(ev.target.result || ''));
+        if (importMode === 'replace') {
+          state.rawPool = parsed;
+          showToast('Pool: ' + parsed.length);
+        } else {
+          state.rawPool = state.rawPool.concat(parsed);
+          showToast('+' + parsed.length);
+        }
+        saveState();
+        renderAll();
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('tuneToggleBtn').addEventListener('click', function() {
+      state.tuneOpen = !state.tuneOpen;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('recomputeSBtn').addEventListener('click', function() {
+      state.nonMaxS = computeNonMaxSFromCarrot(state.tanks.Carrot.a, state.tanks.Carrot.c);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('resetTuneBtn').addEventListener('click', function() {
+      state.tanks = defaultTanksMap();
+      state.nonMaxS = computeNonMaxSFromCarrot(state.tanks.Carrot.a, state.tanks.Carrot.c);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('screenToggleBtn').addEventListener('click', function() {
+      state.screenOpen = !state.screenOpen;
+      saveState();
+      renderAll();
+    });
+
+    var presets = document.querySelectorAll('.screen-preset');
+    for (var p = 0; p < presets.length; p++) {
+      presets[p].addEventListener('click', function() {
+        var val = Number(this.getAttribute('data-preset'));
+        if (isFinite(val) && val > 20) {
+          state.screenMm = val;
+          saveState();
+          renderAll();
+          jumpToTop(false);
+        }
+      });
+    }
+
+    var customScreenInp = document.getElementById('customScreenInput');
+    customScreenInp.addEventListener('focus', function() {
+      activeDraftInputId = 'customScreenInput';
+      setTimeout(function() { try { customScreenInp.select(); } catch (e) {} }, 0);
+    });
+    customScreenInp.addEventListener('mouseup', function(ev) {
+      if (document.activeElement === customScreenInp) ev.preventDefault();
+    });
+    customScreenInp.addEventListener('input', function() {
+      var v = Number(customScreenInp.value.trim());
+      if (isFinite(v) && v > 20) {
+        state.screenMm = v;
+        saveState();
+        renderCalculatedViews();
+      }
+    });
+    customScreenInp.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        customScreenInp.blur();
+        jumpToTop(true);
+      }
+    });
+    customScreenInp.addEventListener('blur', function() {
+      activeDraftInputId = null;
+      customScreenInp.value = formatScreenNum(state.screenMm);
+      renderAll();
+    });
+
+    window.addEventListener('resize', function() {
+      renderCalculatedViews();
+    });
+  }
+
+  initWindBlocksDOM();
+  bindEvents();
+  renderAll();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./sw.js').catch(function() {});
+  });
+}
+</script>
+</body>
+</html>
